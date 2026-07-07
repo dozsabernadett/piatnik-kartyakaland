@@ -692,8 +692,11 @@
     qIndex: 0,
     gIndex: 0,
     score: 0,
-    busy: false
+    busy: false,
+    usedIntruders: [],
+    piatnikUsage: {}
   };
+  PIATNIK_GAMES.forEach(function(g){ state.piatnikUsage[g] = 0; });
 
   var boardEl = document.getElementById('pk-board');
   var pawnEl = document.getElementById('pk-pawn');
@@ -762,6 +765,9 @@
     state.gIndex = 0;
     state.score = 0;
     state.busy = false;
+    state.usedIntruders = [];
+    state.piatnikUsage = {};
+    PIATNIK_GAMES.forEach(function(g){ state.piatnikUsage[g] = 0; });
     document.querySelectorAll('.pk-tile').forEach(function(t){ t.classList.remove('pk-done'); });
     document.getElementById('pk-signup-form').reset();
     document.getElementById('pk-signup-form').classList.remove('pk-hidden');
@@ -896,9 +902,22 @@
   }
 
   function renderBoardgameOdd(){
-    var shuffledPiatnik = PIATNIK_GAMES.slice().sort(function(){ return Math.random() - 0.5; });
-    var real = shuffledPiatnik.slice(0, 5);
-    var intruder = OTHER_GAMES[Math.floor(Math.random() * OTHER_GAMES.length)];
+    // A valós játékokat a legkevesebbszer használtak közül válogatjuk,
+    // így két előfordulás esetén a lista jelentős részben eltér egymástól.
+    var sortedByUsage = PIATNIK_GAMES.slice().sort(function(a, b){
+      var diff = state.piatnikUsage[a] - state.piatnikUsage[b];
+      if (diff !== 0) return diff;
+      return Math.random() - 0.5;
+    });
+    var real = sortedByUsage.slice(0, 5);
+    real.forEach(function(g){ state.piatnikUsage[g]++; });
+
+    // A kakukktojás egy még nem használt játék legyen ugyanazon a körön belül.
+    var availableIntruders = OTHER_GAMES.filter(function(g){ return state.usedIntruders.indexOf(g) === -1; });
+    if (availableIntruders.length === 0) availableIntruders = OTHER_GAMES.slice();
+    var intruder = availableIntruders[Math.floor(Math.random() * availableIntruders.length)];
+    state.usedIntruders.push(intruder);
+
     var options = real.concat([intruder]).sort(function(){ return Math.random() - 0.5; });
 
     var html = '<div class="pk-modal-kicker">Villámfeladat</div>';
@@ -961,8 +980,8 @@
       document.getElementById('pk-quiz-feedback').textContent = 'Most!';
 
       window.pkReactionTimeout = setTimeout(function(){
-        resolve('Lemaradtál, kicsit lassú volt.');
-      }, 850);
+        resolve('Kicsit lassú volt, de közel jártál!');
+      }, 2000);
     }, 2500 + Math.random() * 900);
 
     target.addEventListener('click', function(){
