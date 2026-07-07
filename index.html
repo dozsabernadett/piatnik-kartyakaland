@@ -462,6 +462,31 @@
     margin-bottom:18px;
     line-height:1.5;
   }
+  .pk-score-box{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    background:rgba(212,160,23,0.15);
+    border:1.5px solid rgba(212,160,23,0.5);
+    border-radius:14px;
+    padding:12px 16px;
+    margin:0 auto 16px;
+    max-width:220px;
+  }
+  .pk-score-label{
+    font-size:11.5px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:rgba(255,250,240,0.7);
+    font-weight:700;
+  }
+  .pk-score-value{
+    font-family:'Fredoka',sans-serif;
+    font-weight:700;
+    font-size:24px;
+    color:var(--gold);
+  }
   .pk-form{
     background:var(--cream);
     border-radius:16px;
@@ -582,6 +607,10 @@
         <span class="pk-suit-red">♥</span><span class="pk-suit-black">♠</span><span class="pk-suit-red">♦</span><span class="pk-suit-black">♣</span>
       </div>
       <h2 class="pk-finish-title">Végigjátszottad a pályát!</h2>
+      <div class="pk-score-box" id="pk-score-box">
+        <span class="pk-score-label">Eredményed</span>
+        <span class="pk-score-value" id="pk-score-value">0 / 10 pont</span>
+      </div>
       <p class="pk-finish-sub">Iratkozz fel, hogy részt vehess a Piatnik nyereményjátékban.</p>
 
       <form class="pk-form" id="pk-signup-form">
@@ -662,6 +691,7 @@
     position: 0,
     qIndex: 0,
     gIndex: 0,
+    score: 0,
     busy: false
   };
 
@@ -730,6 +760,7 @@
     state.position = 0;
     state.qIndex = 0;
     state.gIndex = 0;
+    state.score = 0;
     state.busy = false;
     document.querySelectorAll('.pk-tile').forEach(function(t){ t.classList.remove('pk-done'); });
     document.getElementById('pk-signup-form').reset();
@@ -782,6 +813,8 @@
     closeOverlay();
     if (state.position >= TOTAL_TILES){
       setTimeout(function(){
+        var scoreEl = document.getElementById('pk-score-value');
+        if (scoreEl) scoreEl.textContent = state.score + ' / ' + TOTAL_TILES + ' pont';
         showScreen('pk-screen-finish');
       }, 250);
     } else {
@@ -838,6 +871,7 @@
         var chosen = parseInt(btn.getAttribute('data-i'), 10);
         var feedback = document.getElementById('pk-quiz-feedback');
         if (chosen === q.correct){
+          state.score++;
           btn.classList.add('pk-correct');
           feedback.textContent = 'Ez az! Helyes válasz.';
         } else {
@@ -886,6 +920,7 @@
         clearTimeout(timeoutId);
         var chosen = btn.getAttribute('data-name');
         var feedback = document.getElementById('pk-quiz-feedback');
+        if (chosen === intruder) state.score++;
         feedback.textContent = (chosen === intruder) ? 'Pontos! Ez a kakukktojás.' : ('Ez a helyes válasz lett volna: ' + intruder);
         setTimeout(afterTileResolved, 900);
       });
@@ -936,6 +971,7 @@
         resolve('Korai volt, várd meg a zöldet legközelebb.');
       } else {
         clearTimeout(window.pkReactionTimeout);
+        state.score++;
         resolve('Szuper reflex!');
       }
     });
@@ -970,6 +1006,7 @@
         var chosen = btn.getAttribute('data-name');
         var feedback = document.getElementById('pk-quiz-feedback');
         if (chosen === correctName){
+          state.score++;
           btn.classList.add('pk-correct');
           feedback.textContent = 'Pontos! Ez a vízálló kiadás.';
         } else {
@@ -1038,7 +1075,9 @@
         b.textContent = opt;
         b.addEventListener('click', function(){
           var feedback = document.getElementById('pk-quiz-feedback');
-          feedback.textContent = (parseInt(b.textContent,10) === targetCount) ? 'Kiváló memória!' : ('A helyes válasz ' + targetCount + ' volt.');
+          var isCorrect = (parseInt(b.textContent,10) === targetCount);
+          if (isCorrect) state.score++;
+          feedback.textContent = isCorrect ? 'Kiváló memória!' : ('A helyes válasz ' + targetCount + ' volt.');
           setTimeout(afterTileResolved, 900);
         });
         optWrap.appendChild(b);
@@ -1169,6 +1208,7 @@
       if (totals[targetIndex] === 5){
         stepTimers.forEach(clearTimeout);
         clearTimeout(safetyTimeout);
+        state.score++;
         resolve('Csengő! Pontosan öt ' + target.name + ' volt.');
       } else if (totals[targetIndex] > 5) {
         stepTimers.forEach(clearTimeout);
