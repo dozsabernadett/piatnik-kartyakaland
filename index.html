@@ -1187,6 +1187,10 @@
     var email = document.getElementById('pk-email').value.trim();
     var msg = document.getElementById('pk-form-msg');
 
+    if (!name){
+      msg.textContent = 'Add meg a neved a részvételhez.';
+      return;
+    }
     if (!email){
       msg.textContent = 'Add meg az email címed a részvételhez.';
       return;
